@@ -1,0 +1,183 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model Candidate {
+  id              String   @id @default(uuid())
+  firstName       String?
+  lastName        String?
+  email           String?
+  phone           String?
+  location        String?
+  linkedinUrl     String?
+  currentJobTitle String?
+  summary         String?  @db.Text
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  experiences Experience[]
+  education   Education[]
+  skills      Skill[]
+  languages   Language[]
+  files       ApplicationFile[]
+  jobMatches  CandidateJobMatch[]
+}
+
+model Experience {
+  id          String  @id @default(uuid())
+  candidateId String
+  jobTitle    String?
+  company     String?
+  startDate   String?
+  endDate     String?
+  description String? @db.Text
+
+  candidate Candidate @relation(fields: [candidateId], references: [id], onDelete: Cascade)
+
+  @@index([candidateId])
+}
+
+model Education {
+  id          String  @id @default(uuid())
+  candidateId String
+  degree      String?
+  school      String?
+  year        String?
+
+  candidate Candidate @relation(fields: [candidateId], references: [id], onDelete: Cascade)
+
+  @@index([candidateId])
+}
+
+model Skill {
+  id          String @id @default(uuid())
+  candidateId String
+  name        String
+
+  candidate Candidate @relation(fields: [candidateId], references: [id], onDelete: Cascade)
+
+  @@index([candidateId])
+}
+
+model Language {
+  id          String  @id @default(uuid())
+  candidateId String
+  name        String
+  level       String?
+
+  candidate Candidate @relation(fields: [candidateId], references: [id], onDelete: Cascade)
+
+  @@index([candidateId])
+}
+
+model ApplicationFile {
+  id               String   @id @default(uuid())
+  candidateId      String?
+  originalFilename String
+  storagePath      String
+  mimeType         String
+  sizeBytes        Int
+  fileHash         String?  @unique
+  createdAt        DateTime @default(now())
+
+  candidate     Candidate?     @relation(fields: [candidateId], references: [id], onDelete: SetNull)
+  processingJob ProcessingJob?
+
+  @@index([candidateId])
+}
+
+model ProcessingJob {
+  id           String           @id @default(uuid())
+  fileId       String           @unique
+  status       ProcessingStatus @default(UPLOADED)
+  errorCode    String?
+  errorMessage String?
+  createdAt    DateTime         @default(now())
+  startedAt    DateTime?
+  completedAt  DateTime?
+
+  file ApplicationFile @relation(fields: [fileId], references: [id], onDelete: Cascade)
+}
+
+model JobOffer {
+  id           String  @id @default(uuid())
+  title        String
+  company      String?
+  location     String?
+  contractType String?
+  remotePolicy String?
+  description  String  @db.Text
+
+  requiredSkills  String[] @default([])
+  preferredSkills String[] @default([])
+
+  experienceLevel         String?
+  requiredExperienceYears Int?
+  educationLevel          String?
+
+  status JobOfferStatus @default(DRAFT)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  languages        JobOfferLanguage[]
+  candidateMatches CandidateJobMatch[]
+}
+
+model JobOfferLanguage {
+  id         String  @id @default(uuid())
+  jobOfferId String
+  name       String
+  level      String?
+  required   Boolean @default(false)
+
+  jobOffer JobOffer @relation(fields: [jobOfferId], references: [id], onDelete: Cascade)
+
+  @@index([jobOfferId])
+}
+
+model CandidateJobMatch {
+  id          String @id @default(uuid())
+  candidateId String
+  jobOfferId  String
+
+  score Int
+
+  matchedRequiredSkills  String[] @default([])
+  missingRequiredSkills  String[] @default([])
+  matchedPreferredSkills String[] @default([])
+
+  experienceMatch Boolean?
+  educationMatch  Boolean?
+  languagesMatch  Boolean?
+
+  explanation String? @db.Text
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  candidate Candidate @relation(fields: [candidateId], references: [id], onDelete: Cascade)
+
+  jobOffer JobOffer @relation(fields: [jobOfferId], references: [id], onDelete: Cascade)
+
+  @@unique([candidateId, jobOfferId])
+  @@index([candidateId])
+  @@index([jobOfferId])
+}
+
+enum ProcessingStatus {
+  UPLOADED
+  PROCESSING
+  COMPLETED
+  FAILED
+}
+
+enum JobOfferStatus {
+  DRAFT
+  ACTIVE
+  CLOSED
+}
