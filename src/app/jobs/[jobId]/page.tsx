@@ -52,27 +52,57 @@ export default async function JobPage({
     notFound();
   }
 
+  const statusClass =
+    job.status === "ACTIVE"
+      ? "badge-success"
+      : job.status === "CLOSED"
+        ? "badge-neutral"
+        : "badge-warning";
+
+  const bestScore =
+    job.candidateMatches.length > 0
+      ? job.candidateMatches[0].score
+      : null;
+
+  const strongMatches =
+    job.candidateMatches.filter(
+      (match) => match.score >= 70
+    ).length;
+
   return (
-    <main className="min-h-screen bg-gray-50">
-      <div className="mx-auto max-w-4xl px-6 py-10">
-        <Link
-          href="/jobs"
-          className="text-sm text-gray-500 hover:text-gray-900"
-        >
-          ← Retour aux offres
-        </Link>
+    <main className="page-container">
+      <Link
+        href="/jobs"
+        className="mb-6 inline-flex items-center gap-2 text-sm font-medium text-gray-500 transition hover:text-gray-950"
+      >
+        ← Retour aux offres
+      </Link>
 
-        <div className="mt-6 rounded-xl border bg-white p-8">
+      {/* HEADER */}
+      <section className="app-card overflow-hidden">
+        <div className="p-6 sm:p-8">
           <div className="flex flex-wrap items-start justify-between gap-6">
-            <div>
-              <h1 className="text-3xl font-bold text-gray-900">
-                {job.title}
-              </h1>
+            <div className="min-w-0">
+              <div className="flex flex-wrap items-center gap-3">
+                <h1 className="text-2xl font-bold tracking-tight text-gray-950 sm:text-3xl">
+                  {job.title}
+                </h1>
 
-              <div className="mt-3 flex flex-wrap gap-x-4 gap-y-2 text-sm text-gray-500">
-                {job.company && <span>{job.company}</span>}
+                <span
+                  className={`badge ${statusClass}`}
+                >
+                  {job.status}
+                </span>
+              </div>
 
-                {job.location && <span>{job.location}</span>}
+              <div className="mt-3 flex flex-wrap gap-x-5 gap-y-2 text-sm text-gray-500">
+                {job.company && (
+                  <span>{job.company}</span>
+                )}
+
+                {job.location && (
+                  <span>{job.location}</span>
+                )}
 
                 {job.contractType && (
                   <span>{job.contractType}</span>
@@ -84,155 +114,285 @@ export default async function JobPage({
               </div>
             </div>
 
-            <div className="flex flex-col items-end gap-3">
-              <span className="rounded-full bg-gray-100 px-3 py-1 text-xs font-medium text-gray-700">
-                {job.status}
-              </span>
+            <JobStatusControls
+              jobId={job.id}
+              currentStatus={job.status}
+            />
+          </div>
+        </div>
 
-              <JobStatusControls
-                jobId={job.id}
-                currentStatus={job.status}
-              />
-            </div>
+        <div className="grid border-t border-gray-100 sm:grid-cols-4">
+          <div className="border-b border-gray-100 px-6 py-4 sm:border-b-0 sm:border-r">
+            <p className="text-xs font-medium text-gray-400">
+              Candidats analysés
+            </p>
+
+            <p className="mt-1 text-lg font-semibold text-gray-950">
+              {job.candidateMatches.length}
+            </p>
           </div>
 
-          <section className="mt-8">
-            <h2 className="text-lg font-semibold text-gray-900">
-              Description
-            </h2>
+          <div className="border-b border-gray-100 px-6 py-4 sm:border-b-0 sm:border-r">
+            <p className="text-xs font-medium text-gray-400">
+              Meilleur score
+            </p>
 
-            <p className="mt-3 whitespace-pre-wrap text-sm leading-7 text-gray-700">
+            <p className="mt-1 text-lg font-semibold text-gray-950">
+              {bestScore !== null
+                ? `${bestScore}/100`
+                : "—"}
+            </p>
+          </div>
+
+          <div className="border-b border-gray-100 px-6 py-4 sm:border-b-0 sm:border-r">
+            <p className="text-xs font-medium text-gray-400">
+              Score ≥ 70
+            </p>
+
+            <p className="mt-1 text-lg font-semibold text-gray-950">
+              {strongMatches}
+            </p>
+          </div>
+
+          <div className="px-6 py-4">
+            <p className="text-xs font-medium text-gray-400">
+              Compétences requises
+            </p>
+
+            <p className="mt-1 text-lg font-semibold text-gray-950">
+              {job.requiredSkills.length}
+            </p>
+          </div>
+        </div>
+      </section>
+
+      {/* CONTENT */}
+      <div className="mt-6 grid gap-6 xl:grid-cols-[minmax(0,1.8fr)_minmax(300px,1fr)]">
+        <div className="space-y-6">
+          {/* DESCRIPTION */}
+          <section className="app-card p-6">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <h2 className="text-base font-semibold text-gray-950">
+                  Description du poste
+                </h2>
+
+                <p className="mt-1 text-xs text-gray-400">
+                  Description utilisée pour l&apos;analyse IA
+                </p>
+              </div>
+
+              <span className="badge badge-info">
+                Source
+              </span>
+            </div>
+
+            <p className="mt-5 whitespace-pre-wrap text-sm leading-7 text-gray-600">
               {job.description}
             </p>
           </section>
 
-          <section className="mt-8">
-            <h2 className="text-lg font-semibold text-gray-900">
-              Critères extraits
-            </h2>
-
-            <div className="mt-5 grid gap-6 md:grid-cols-2">
+          {/* MATCHING */}
+          <section className="app-card overflow-hidden">
+            <div className="flex flex-wrap items-center justify-between gap-5 border-b border-gray-100 px-6 py-5">
               <div>
-                <h3 className="text-sm font-semibold text-gray-700">
-                  Compétences requises
-                </h3>
+                <div className="flex flex-wrap items-center gap-3">
+                  <h2 className="text-lg font-semibold text-gray-950">
+                    Matching candidats
+                  </h2>
 
-                {job.requiredSkills.length > 0 ? (
-                  <div className="mt-3 flex flex-wrap gap-2">
-                    {job.requiredSkills.map((skill) => (
-                      <span
-                        key={skill}
-                        className="rounded-full bg-blue-50 px-3 py-1 text-sm text-blue-700"
-                      >
-                        {skill}
-                      </span>
-                    ))}
-                  </div>
-                ) : (
-                  <p className="mt-2 text-sm text-gray-500">
-                    Non précisé
-                  </p>
-                )}
+                  <span className="badge badge-neutral">
+                    {job.candidateMatches.length}
+                  </span>
+                </div>
+
+                <p className="mt-1 text-sm text-gray-500">
+                  Classement basé sur les critères
+                  professionnels explicites de l&apos;offre.
+                </p>
               </div>
 
-              <div>
-                <h3 className="text-sm font-semibold text-gray-700">
-                  Compétences appréciées
-                </h3>
+              <RunJobMatchingButton
+                jobId={job.id}
+              />
+            </div>
 
-                {job.preferredSkills.length > 0 ? (
-                  <div className="mt-3 flex flex-wrap gap-2">
-                    {job.preferredSkills.map((skill) => (
-                      <span
-                        key={skill}
-                        className="rounded-full bg-gray-100 px-3 py-1 text-sm text-gray-700"
-                      >
-                        {skill}
-                      </span>
-                    ))}
+            <div className="p-6">
+              {job.candidateMatches.length === 0 ? (
+                <div className="rounded-xl border border-dashed border-gray-200 bg-gray-50/50 px-6 py-12 text-center">
+                  <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-xl bg-white shadow-sm">
+                    ✦
                   </div>
-                ) : (
-                  <p className="mt-2 text-sm text-gray-500">
-                    Non précisé
+
+                  <h3 className="mt-4 text-sm font-semibold text-gray-900">
+                    Aucun matching calculé
+                  </h3>
+
+                  <p className="mx-auto mt-2 max-w-md text-sm leading-6 text-gray-500">
+                    Lancez l&apos;analyse pour comparer les
+                    candidats disponibles avec les critères
+                    de cette offre.
                   </p>
-                )}
+                </div>
+              ) : (
+                <CandidateMatchList
+                  matches={job.candidateMatches}
+                />
+              )}
+            </div>
+          </section>
+        </div>
+
+        {/* RIGHT COLUMN */}
+        <aside className="space-y-6">
+          {/* REQUIRED SKILLS */}
+          <section className="app-card p-6">
+            <div className="flex items-center justify-between gap-3">
+              <h2 className="text-base font-semibold text-gray-950">
+                Compétences requises
+              </h2>
+
+              <span className="badge badge-info">
+                {job.requiredSkills.length}
+              </span>
+            </div>
+
+            {job.requiredSkills.length === 0 ? (
+              <p className="mt-4 text-sm text-gray-500">
+                Aucune compétence requise précisée.
+              </p>
+            ) : (
+              <div className="mt-4 flex flex-wrap gap-2">
+                {job.requiredSkills.map((skill) => (
+                  <span
+                    key={skill}
+                    className="badge badge-info"
+                  >
+                    {skill}
+                  </span>
+                ))}
+              </div>
+            )}
+          </section>
+
+          {/* PREFERRED SKILLS */}
+          <section className="app-card p-6">
+            <div className="flex items-center justify-between gap-3">
+              <h2 className="text-base font-semibold text-gray-950">
+                Compétences appréciées
+              </h2>
+
+              <span className="badge badge-neutral">
+                {job.preferredSkills.length}
+              </span>
+            </div>
+
+            {job.preferredSkills.length === 0 ? (
+              <p className="mt-4 text-sm text-gray-500">
+                Aucun bonus précisé.
+              </p>
+            ) : (
+              <div className="mt-4 flex flex-wrap gap-2">
+                {job.preferredSkills.map((skill) => (
+                  <span
+                    key={skill}
+                    className="badge badge-neutral"
+                  >
+                    {skill}
+                  </span>
+                ))}
+              </div>
+            )}
+          </section>
+
+          {/* PROFILE */}
+          <section className="app-card">
+            <div className="border-b border-gray-100 px-6 py-5">
+              <h2 className="text-base font-semibold text-gray-950">
+                Profil recherché
+              </h2>
+
+              <p className="mt-1 text-xs text-gray-400">
+                Critères extraits automatiquement
+              </p>
+            </div>
+
+            <div className="divide-y divide-gray-100">
+              <div className="px-6 py-4">
+                <p className="text-xs font-medium text-gray-400">
+                  Niveau d&apos;expérience
+                </p>
+
+                <p className="mt-1 text-sm font-medium text-gray-800">
+                  {job.experienceLevel ??
+                    "Non précisé"}
+                </p>
+              </div>
+
+              <div className="px-6 py-4">
+                <p className="text-xs font-medium text-gray-400">
+                  Expérience minimum
+                </p>
+
+                <p className="mt-1 text-sm font-medium text-gray-800">
+                  {job.requiredExperienceYears !== null
+                    ? `${job.requiredExperienceYears} an${job.requiredExperienceYears > 1 ? "s" : ""}`
+                    : "Non précisé"}
+                </p>
+              </div>
+
+              <div className="px-6 py-4">
+                <p className="text-xs font-medium text-gray-400">
+                  Formation
+                </p>
+
+                <p className="mt-1 text-sm font-medium text-gray-800">
+                  {job.educationLevel ??
+                    "Non précisé"}
+                </p>
               </div>
             </div>
           </section>
 
-          <section className="mt-8 border-t pt-8">
-            <h2 className="text-lg font-semibold text-gray-900">
-              Profil recherché
-            </h2>
-
-            <dl className="mt-5 grid gap-5 sm:grid-cols-2">
-              <div>
-                <dt className="text-sm font-medium text-gray-500">
-                  Niveau d&apos;expérience
-                </dt>
-
-                <dd className="mt-1 text-sm text-gray-900">
-                  {job.experienceLevel ?? "Non précisé"}
-                </dd>
-              </div>
-
-              <div>
-                <dt className="text-sm font-medium text-gray-500">
-                  Expérience minimum
-                </dt>
-
-                <dd className="mt-1 text-sm text-gray-900">
-                  {job.requiredExperienceYears !== null
-                    ? `${job.requiredExperienceYears} an(s)`
-                    : "Non précisé"}
-                </dd>
-              </div>
-
-              <div>
-                <dt className="text-sm font-medium text-gray-500">
-                  Formation
-                </dt>
-
-                <dd className="mt-1 text-sm text-gray-900">
-                  {job.educationLevel ?? "Non précisé"}
-                </dd>
-              </div>
-            </dl>
-          </section>
-
-          <section className="mt-8 border-t pt-8">
-            <h2 className="text-lg font-semibold text-gray-900">
-              Langues
-            </h2>
+          {/* LANGUAGES */}
+          <section className="app-card">
+            <div className="border-b border-gray-100 px-6 py-5">
+              <h2 className="text-base font-semibold text-gray-950">
+                Langues
+              </h2>
+            </div>
 
             {job.languages.length === 0 ? (
-              <p className="mt-3 text-sm text-gray-500">
-                Aucune langue précisée.
-              </p>
+              <div className="p-6">
+                <p className="text-sm text-gray-500">
+                  Aucune exigence linguistique.
+                </p>
+              </div>
             ) : (
-              <div className="mt-4 space-y-3">
+              <div className="divide-y divide-gray-100">
                 {job.languages.map((language) => (
                   <div
                     key={language.id}
-                    className="flex flex-wrap items-center justify-between gap-3 rounded-lg border p-4"
+                    className="flex items-center justify-between gap-4 px-6 py-4"
                   >
                     <div>
-                      <p className="font-medium text-gray-900">
+                      <p className="text-sm font-medium text-gray-900">
                         {language.name}
                       </p>
 
-                      <p className="mt-1 text-sm text-gray-500">
-                        Niveau :{" "}
-                        {language.level ?? "Non précisé"}
+                      <p className="mt-1 text-xs text-gray-400">
+                        {language.level ??
+                          "Niveau non précisé"}
                       </p>
                     </div>
 
                     <span
-                      className={
+                      className={[
+                        "badge",
                         language.required
-                          ? "rounded-full bg-red-50 px-3 py-1 text-xs font-medium text-red-700"
-                          : "rounded-full bg-gray-100 px-3 py-1 text-xs font-medium text-gray-600"
-                      }
+                          ? "badge-danger"
+                          : "badge-neutral",
+                      ].join(" ")}
                     >
                       {language.required
                         ? "Requise"
@@ -244,46 +404,29 @@ export default async function JobPage({
             )}
           </section>
 
-          <section className="mt-8 border-t pt-8">
-            <div className="flex flex-wrap items-center justify-between gap-4">
-              <div>
-                <h2 className="text-xl font-semibold text-gray-900">
-                  Matching candidats
-                </h2>
+          {/* META */}
+          <section className="rounded-xl border border-gray-200 bg-gray-50 p-5">
+            <p className="text-xs font-medium text-gray-400">
+              Offre créée
+            </p>
 
-                <p className="mt-1 text-sm text-gray-500">
-                  Compare les candidats aux critères explicites
-                  de cette offre.
-                </p>
-              </div>
+            <p className="mt-1 text-sm text-gray-600">
+              {job.createdAt.toLocaleString(
+                "fr-FR"
+              )}
+            </p>
 
-              <RunJobMatchingButton jobId={job.id} />
-            </div>
+            <p className="mt-4 text-xs font-medium text-gray-400">
+              Dernière modification
+            </p>
 
-            {job.candidateMatches.length === 0 ? (
-              <div className="mt-6 rounded-xl border border-dashed p-8 text-center">
-                <p className="text-sm text-gray-500">
-                  Aucun matching calculé pour cette offre.
-                </p>
-
-                <p className="mt-1 text-xs text-gray-400">
-                  Cliquez sur « Analyser les candidats ».
-                </p>
-              </div>
-            ) : (
-              <div className="mt-6">
-                <CandidateMatchList
-                  matches={job.candidateMatches}
-                />
-              </div>
-            )}
+            <p className="mt-1 text-sm text-gray-600">
+              {job.updatedAt.toLocaleString(
+                "fr-FR"
+              )}
+            </p>
           </section>
-
-          <div className="mt-8 border-t pt-6 text-xs text-gray-400">
-            Offre créée le{" "}
-            {job.createdAt.toLocaleString("fr-FR")}
-          </div>
-        </div>
+        </aside>
       </div>
     </main>
   );

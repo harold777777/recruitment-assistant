@@ -22,7 +22,8 @@ export default function NewJobPage() {
   const [description, setDescription] = useState("");
 
   const [loading, setLoading] = useState(false);
-  const [result, setResult] = useState<CreateJobResponse | null>(null);
+  const [result, setResult] =
+    useState<CreateJobResponse | null>(null);
 
   async function handleSubmit(
     event: FormEvent<HTMLFormElement>
@@ -48,17 +49,22 @@ export default function NewJobPage() {
         }),
       });
 
-      const data = (await response.json()) as CreateJobResponse;
+      const data =
+        (await response.json()) as CreateJobResponse;
 
       if (!response.ok) {
         throw new Error(
-          data.error ?? "Impossible de créer l'offre."
+          data.error ??
+            "Impossible de créer l'offre."
         );
       }
 
       setResult(data);
     } catch (error) {
-      console.error("Job creation failed:", error);
+      console.error(
+        "Job creation failed:",
+        error
+      );
 
       setResult({
         error:
@@ -72,185 +78,309 @@ export default function NewJobPage() {
   }
 
   return (
-    <main className="min-h-screen bg-gray-50">
-      <div className="mx-auto max-w-3xl px-6 py-10">
-        <Link
-          href="/"
-          className="text-sm text-gray-500 hover:text-gray-900"
-        >
-          ← Retour à l&apos;accueil
-        </Link>
+    <main className="page-container">
+      <Link
+        href="/jobs"
+        className="mb-6 inline-flex items-center gap-2 text-sm font-medium text-gray-500 transition hover:text-gray-950"
+      >
+        ← Retour aux offres
+      </Link>
 
-        <div className="mt-6">
-          <h1 className="text-3xl font-bold text-gray-900">
+      <div className="page-header">
+        <div>
+          <p className="text-sm font-medium text-gray-500">
+            Recrutement
+          </p>
+
+          <h1 className="page-title mt-1">
             Nouvelle offre
           </h1>
 
-          <p className="mt-2 text-gray-600">
-            Créez une offre qui sera ensuite analysée par
-            l&apos;IA pour identifier les critères de recrutement.
+          <p className="page-description">
+            Décrivez le poste à pourvoir. L&apos;IA
+            identifiera ensuite automatiquement les
+            compétences, l&apos;expérience, la formation et
+            les langues demandées.
           </p>
         </div>
+      </div>
 
+      <div className="grid gap-6 xl:grid-cols-[minmax(0,2fr)_minmax(280px,1fr)]">
         <form
           onSubmit={handleSubmit}
-          className="mt-8 space-y-6 rounded-xl border bg-white p-6"
+          className="app-card overflow-hidden"
         >
-          <div>
-            <label
-              htmlFor="title"
-              className="mb-2 block text-sm font-medium text-gray-700"
-            >
-              Intitulé du poste *
-            </label>
+          <div className="border-b border-gray-100 px-6 py-5">
+            <h2 className="text-base font-semibold text-gray-950">
+              Informations sur le poste
+            </h2>
 
-            <input
-              id="title"
-              type="text"
-              value={title}
-              onChange={(event) =>
-                setTitle(event.target.value)
-              }
-              required
-              placeholder="Data Engineer Junior"
-              className="w-full rounded-lg border px-3 py-2 outline-none focus:border-gray-500"
-            />
+            <p className="mt-1 text-sm text-gray-500">
+              Les champs marqués d&apos;un * sont
+              obligatoires.
+            </p>
           </div>
 
-          <div>
-            <label
-              htmlFor="company"
-              className="mb-2 block text-sm font-medium text-gray-700"
-            >
-              Entreprise
-            </label>
+          <div className="space-y-6 p-6">
+            <div>
+              <label
+                htmlFor="title"
+                className="mb-2 block text-sm font-medium text-gray-700"
+              >
+                Intitulé du poste *
+              </label>
 
-            <input
-              id="company"
-              type="text"
-              value={company}
-              onChange={(event) =>
-                setCompany(event.target.value)
-              }
-              placeholder="Acme"
-              className="w-full rounded-lg border px-3 py-2 outline-none focus:border-gray-500"
-            />
+              <input
+                id="title"
+                type="text"
+                value={title}
+                onChange={(event) =>
+                  setTitle(event.target.value)
+                }
+                required
+                placeholder="Data Engineer Junior"
+                className="app-input"
+              />
+            </div>
+
+            <div className="grid gap-5 md:grid-cols-2">
+              <div>
+                <label
+                  htmlFor="company"
+                  className="mb-2 block text-sm font-medium text-gray-700"
+                >
+                  Entreprise
+                </label>
+
+                <input
+                  id="company"
+                  type="text"
+                  value={company}
+                  onChange={(event) =>
+                    setCompany(event.target.value)
+                  }
+                  placeholder="Acme"
+                  className="app-input"
+                />
+              </div>
+
+              <div>
+                <label
+                  htmlFor="location"
+                  className="mb-2 block text-sm font-medium text-gray-700"
+                >
+                  Localisation
+                </label>
+
+                <input
+                  id="location"
+                  type="text"
+                  value={location}
+                  onChange={(event) =>
+                    setLocation(event.target.value)
+                  }
+                  placeholder="Lille"
+                  className="app-input"
+                />
+              </div>
+            </div>
+
+            <div className="grid gap-5 md:grid-cols-2">
+              <div>
+                <label
+                  htmlFor="contractType"
+                  className="mb-2 block text-sm font-medium text-gray-700"
+                >
+                  Type de contrat
+                </label>
+
+                <input
+                  id="contractType"
+                  type="text"
+                  value={contractType}
+                  onChange={(event) =>
+                    setContractType(
+                      event.target.value
+                    )
+                  }
+                  placeholder="CDI, CDD, Alternance..."
+                  className="app-input"
+                />
+              </div>
+
+              <div>
+                <label
+                  htmlFor="remotePolicy"
+                  className="mb-2 block text-sm font-medium text-gray-700"
+                >
+                  Télétravail
+                </label>
+
+                <input
+                  id="remotePolicy"
+                  type="text"
+                  value={remotePolicy}
+                  onChange={(event) =>
+                    setRemotePolicy(
+                      event.target.value
+                    )
+                  }
+                  placeholder="Sur site, Hybride, Remote..."
+                  className="app-input"
+                />
+              </div>
+            </div>
+
+            <div>
+              <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+                <label
+                  htmlFor="description"
+                  className="text-sm font-medium text-gray-700"
+                >
+                  Description complète *
+                </label>
+
+                <span className="text-xs text-gray-400">
+                  {description.length} caractères
+                </span>
+              </div>
+
+              <textarea
+                id="description"
+                value={description}
+                onChange={(event) =>
+                  setDescription(
+                    event.target.value
+                  )
+                }
+                required
+                rows={14}
+                placeholder={`Exemple :
+
+Nous recherchons un Data Engineer avec au minimum 2 ans d'expérience.
+
+La maîtrise de Python, SQL et Apache Airflow est obligatoire.
+
+Une expérience avec AWS et Docker serait appréciée.
+
+Un diplôme Bac+5 en informatique est requis.
+
+Un niveau B2 en anglais est obligatoire.`}
+                className="app-textarea min-h-[320px]"
+              />
+
+              <p className="mt-2 text-xs leading-5 text-gray-400">
+                Plus la description est précise, plus
+                l&apos;extraction des critères sera fiable.
+              </p>
+            </div>
           </div>
 
-          <div>
-            <label
-              htmlFor="location"
-              className="mb-2 block text-sm font-medium text-gray-700"
+          <div className="flex flex-wrap items-center justify-between gap-4 border-t border-gray-100 bg-gray-50/70 px-6 py-4">
+            <Link
+              href="/jobs"
+              className="btn-secondary"
             >
-              Localisation
-            </label>
+              Annuler
+            </Link>
 
-            <input
-              id="location"
-              type="text"
-              value={location}
-              onChange={(event) =>
-                setLocation(event.target.value)
-              }
-              placeholder="Lille"
-              className="w-full rounded-lg border px-3 py-2 outline-none focus:border-gray-500"
-            />
-          </div>
-
-          <div>
-            <label
-              htmlFor="contractType"
-              className="mb-2 block text-sm font-medium text-gray-700"
+            <button
+              type="submit"
+              disabled={loading}
+              className="btn-primary"
             >
-              Type de contrat
-            </label>
-
-            <input
-              id="contractType"
-              type="text"
-              value={contractType}
-              onChange={(event) =>
-                setContractType(event.target.value)
-              }
-              placeholder="CDI, CDD, Alternance..."
-              className="w-full rounded-lg border px-3 py-2 outline-none focus:border-gray-500"
-            />
+              {loading
+                ? "Analyse de l'offre..."
+                : "Créer et analyser l'offre"}
+            </button>
           </div>
-
-          <div>
-            <label
-              htmlFor="remotePolicy"
-              className="mb-2 block text-sm font-medium text-gray-700"
-            >
-              Télétravail
-            </label>
-
-            <input
-              id="remotePolicy"
-              type="text"
-              value={remotePolicy}
-              onChange={(event) =>
-                setRemotePolicy(event.target.value)
-              }
-              placeholder="Sur site, Hybride, Remote..."
-              className="w-full rounded-lg border px-3 py-2 outline-none focus:border-gray-500"
-            />
-          </div>
-
-          <div>
-            <label
-              htmlFor="description"
-              className="mb-2 block text-sm font-medium text-gray-700"
-            >
-              Description de l&apos;offre *
-            </label>
-
-            <textarea
-              id="description"
-              value={description}
-              onChange={(event) =>
-                setDescription(event.target.value)
-              }
-              required
-              rows={12}
-              placeholder="Collez ici la description complète de l'offre..."
-              className="w-full resize-y rounded-lg border px-3 py-2 outline-none focus:border-gray-500"
-            />
-          </div>
-
-          <button
-            type="submit"
-            disabled={loading}
-            className="rounded-lg bg-black px-5 py-2.5 text-sm font-medium text-white disabled:opacity-50"
-          >
-            {loading
-              ? "Création..."
-              : "Créer l'offre"}
-          </button>
         </form>
 
-        {result?.jobOffer && (
-          <div className="mt-6 rounded-xl border border-green-200 bg-green-50 p-5">
-            <p className="font-medium text-green-800">
-              ✓ Offre créée avec succès
+        <aside className="space-y-6">
+          <section className="app-card p-6">
+            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-blue-50 text-blue-700">
+              ✦
+            </div>
+
+            <h2 className="mt-4 text-base font-semibold text-gray-950">
+              Analyse automatique
+            </h2>
+
+            <p className="mt-2 text-sm leading-6 text-gray-500">
+              Après création, l&apos;IA analyse la
+              description pour structurer les principaux
+              critères de recrutement.
             </p>
 
-            <p className="mt-2 text-sm text-green-700">
-              {result.jobOffer.title}
+            <div className="mt-5 space-y-3">
+              {[
+                "Compétences requises",
+                "Compétences appréciées",
+                "Expérience minimum",
+                "Niveau de formation",
+                "Langues et niveaux",
+              ].map((item) => (
+                <div
+                  key={item}
+                  className="flex items-center gap-3"
+                >
+                  <div className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-emerald-50 text-[10px] font-bold text-emerald-700">
+                    ✓
+                  </div>
+
+                  <p className="text-sm text-gray-600">
+                    {item}
+                  </p>
+                </div>
+              ))}
+            </div>
+          </section>
+
+          <section className="rounded-xl border border-blue-100 bg-blue-50/60 p-5">
+            <p className="text-sm font-semibold text-blue-950">
+              Conseil
             </p>
 
-            <p className="mt-1 text-xs text-green-700">
-              Statut : {result.jobOffer.status}
+            <p className="mt-2 text-sm leading-6 text-blue-800/80">
+              Indique clairement ce qui est obligatoire et
+              ce qui est simplement apprécié. Le matching
+              pourra ainsi mieux distinguer les critères
+              essentiels des bonus.
             </p>
-          </div>
-        )}
-
-        {result?.error && (
-          <div className="mt-6 rounded-xl border border-red-200 bg-red-50 p-5 text-sm text-red-700">
-            ✕ {result.error}
-          </div>
-        )}
+          </section>
+        </aside>
       </div>
+
+      {result?.jobOffer && (
+        <div className="mt-6 app-card border-emerald-200 bg-emerald-50/60 p-5">
+          <div className="flex flex-wrap items-center justify-between gap-4">
+            <div>
+              <p className="text-sm font-semibold text-emerald-800">
+                ✓ Offre créée et analysée
+              </p>
+
+              <p className="mt-1 text-sm text-emerald-700">
+                {result.jobOffer.title}
+              </p>
+            </div>
+
+            <Link
+              href={`/jobs/${result.jobOffer.id}`}
+              className="btn-primary"
+            >
+              Voir l&apos;offre →
+            </Link>
+          </div>
+        </div>
+      )}
+
+      {result?.error && (
+        <div className="mt-6 rounded-xl border border-red-200 bg-red-50 p-5">
+          <p className="text-sm font-medium text-red-700">
+            ✕ {result.error}
+          </p>
+        </div>
+      )}
     </main>
   );
 }

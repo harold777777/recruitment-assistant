@@ -1,221 +1,348 @@
-"use client";
-
 import Link from "next/link";
-import { FormEvent, useState } from "react";
 
-import RetryProcessingButton from "@/components/RetryProcessingButton";
+import { prisma } from "@/lib/prisma";
 
-type UploadStatus =
-  | "COMPLETED"
-  | "FAILED"
-  | "DUPLICATE"
-  | "REJECTED";
+export const dynamic = "force-dynamic";
 
-type UploadResult = {
-  success: boolean;
-  fileId?: string;
-  candidateId?: string;
-  filename?: string;
-  status?: UploadStatus;
-  error?: string;
-};
+export default async function Home() {
+  const [
+    candidateCount,
+    importCount,
+    activeJobCount,
+    matchCount,
+    recentCandidates,
+    recentJobs,
+  ] = await Promise.all([
+    prisma.candidate.count(),
 
-export default function Home() {
-  const [files, setFiles] = useState<File[]>([]);
-  const [results, setResults] = useState<UploadResult[]>([]);
-  const [loading, setLoading] = useState(false);
+    prisma.applicationFile.count(),
 
-  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
+    prisma.jobOffer.count({
+      where: {
+        status: "ACTIVE",
+      },
+    }),
 
-    if (files.length === 0) {
-      return;
-    }
+    prisma.candidateJobMatch.count(),
 
-    setLoading(true);
-    setResults([]);
+    prisma.candidate.findMany({
+      orderBy: {
+        createdAt: "desc",
+      },
+      take: 5,
+      select: {
+        id: true,
+        firstName: true,
+        lastName: true,
+        email: true,
+        currentJobTitle: true,
+        createdAt: true,
+      },
+    }),
 
-    const formData = new FormData();
+    prisma.jobOffer.findMany({
+      orderBy: {
+        createdAt: "desc",
+      },
+      take: 5,
+      select: {
+        id: true,
+        title: true,
+        company: true,
+        status: true,
+        createdAt: true,
+      },
+    }),
+  ]);
 
-    for (const file of files) {
-      formData.append("files", file);
-    }
-
-    try {
-      const response = await fetch("/api/cvs/upload", {
-        method: "POST",
-        body: formData,
-      });
-
-      const data = await response.json();
-
-      if (!response.ok) {
-        throw new Error(
-          data.error ?? "Erreur lors de l'upload"
-        );
-      }
-
-      setResults(data.results ?? []);
-    } catch (error) {
-      console.error(error);
-
-      setResults([
-        {
-          success: false,
-          status: "REJECTED",
-          error: "Impossible d'envoyer les fichiers.",
-        },
-      ]);
-    } finally {
-      setLoading(false);
-    }
-  }
+  const stats = [
+    {
+      label: "Candidats",
+      value: candidateCount,
+      href: "/candidates",
+      description: "Profils structurés",
+    },
+    {
+      label: "Imports",
+      value: importCount,
+      href: "/imports",
+      description: "CV enregistrés",
+    },
+    {
+      label: "Offres actives",
+      value: activeJobCount,
+      href: "/jobs",
+      description: "Recrutements ouverts",
+    },
+    {
+      label: "Matchings",
+      value: matchCount,
+      href: "/jobs",
+      description: "Comparaisons calculées",
+    },
+  ];
 
   return (
-    <main className="mx-auto max-w-3xl p-10">
-      <div className="mb-8 flex items-start justify-between gap-6">
+    <main className="page-container">
+      <div className="page-header">
         <div>
-          <h1 className="text-3xl font-bold">
-            Assistant candidatures
+          <p className="text-sm font-medium text-gray-500">
+            Recruitment AI
+          </p>
+
+          <h1 className="page-title mt-1">
+            Dashboard
           </h1>
 
-          <p className="mt-2 text-gray-600">
-            Dépose plusieurs CV au format PDF.
+          <p className="page-description">
+            Vue d&apos;ensemble de vos candidatures,
+            offres d&apos;emploi et analyses de matching.
           </p>
         </div>
 
-        <div className="flex gap-2">
+        <div className="flex flex-wrap gap-2">
           <Link
             href="/imports"
-            className="rounded-lg border px-4 py-2 text-sm font-medium transition hover:bg-gray-50"
+            className="btn-secondary"
           >
-            Imports
+            Importer des CV
           </Link>
 
           <Link
-            href="/candidates"
-            className="rounded-lg border px-4 py-2 text-sm font-medium transition hover:bg-gray-50"
+            href="/jobs/new"
+            className="btn-primary"
           >
-            Candidats
+            + Nouvelle offre
           </Link>
         </div>
       </div>
 
-      <form onSubmit={handleSubmit} className="space-y-4">
-        <input
-          type="file"
-          accept="application/pdf"
-          multiple
-          onChange={(event) => {
-            setFiles(
-              Array.from(event.target.files ?? [])
-            );
-          }}
-        />
+      <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        {stats.map((stat) => (
+          <Link
+            key={stat.label}
+            href={stat.href}
+            className="app-card app-card-hover p-5"
+          >
+            <div className="flex items-start justify-between gap-4">
+              <div>
+                <p className="text-sm font-medium text-gray-500">
+                  {stat.label}
+                </p>
 
-        {files.length > 0 && (
-          <p className="text-sm text-gray-600">
-            {files.length} fichier(s) sélectionné(s)
-          </p>
-        )}
+                <p className="mt-3 text-3xl font-bold tracking-tight text-gray-950">
+                  {stat.value}
+                </p>
 
-        <button
-          type="submit"
-          disabled={loading || files.length === 0}
-          className="rounded bg-black px-4 py-2 text-white disabled:opacity-50"
-        >
-          {loading
-            ? "Traitement en cours..."
-            : "Envoyer les CV"}
-        </button>
-      </form>
-
-      <div className="mt-8 space-y-3">
-        {results.map((result, index) => {
-          const canRetry =
-            Boolean(result.fileId) &&
-            result.status === "FAILED";
-
-          return (
-            <div
-              key={`${result.fileId ?? result.filename}-${index}`}
-              className="rounded-lg border p-4"
-            >
-              <div className="font-medium">
-                {result.filename ?? "Upload"}
+                <p className="mt-2 text-xs text-gray-400">
+                  {stat.description}
+                </p>
               </div>
 
-              {result.status === "COMPLETED" && (
-                <>
-                  <div className="mt-1 text-sm text-green-700">
-                    ✓ Traitement terminé
-                  </div>
-
-                  {result.candidateId && (
-                    <Link
-                      href={`/candidates/${result.candidateId}`}
-                      className="mt-3 inline-block text-sm font-medium underline"
-                    >
-                      Voir la fiche candidat →
-                    </Link>
-                  )}
-                </>
-              )}
-
-              {result.status === "DUPLICATE" && (
-                <>
-                  <div className="mt-1 text-sm text-amber-700">
-                    Ce CV a déjà été importé.
-                  </div>
-
-                  {result.candidateId && (
-                    <Link
-                      href={`/candidates/${result.candidateId}`}
-                      className="mt-3 inline-block text-sm font-medium underline"
-                    >
-                      Voir le candidat existant →
-                    </Link>
-                  )}
-                </>
-              )}
-
-              {result.status === "FAILED" && (
-                <>
-                  <div className="mt-1 text-sm text-red-700">
-                    ✕{" "}
-                    {result.error ??
-                      "Le traitement du CV a échoué."}
-                  </div>
-
-                  {canRetry && result.fileId && (
-                    <div className="mt-3">
-                      <RetryProcessingButton
-                        fileId={result.fileId}
-                      />
-                    </div>
-                  )}
-                </>
-              )}
-
-              {result.status === "REJECTED" && (
-                <div className="mt-1 text-sm text-red-700">
-                  ✕{" "}
-                  {result.error ??
-                    "Le fichier a été refusé."}
-                </div>
-              )}
-
-              {!result.status && (
-                <div className="mt-1 text-sm text-red-700">
-                  ✕{" "}
-                  {result.error ??
-                    "Une erreur inattendue est survenue."}
-                </div>
-              )}
+              <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-gray-100 text-gray-500">
+                →
+              </div>
             </div>
-          );
-        })}
-      </div>
+          </Link>
+        ))}
+      </section>
+
+      <section className="mt-8 grid gap-6 xl:grid-cols-2">
+        <div className="app-card">
+          <div className="flex items-center justify-between border-b border-gray-100 px-6 py-5">
+            <div>
+              <h2 className="text-base font-semibold text-gray-950">
+                Candidats récents
+              </h2>
+
+              <p className="mt-1 text-xs text-gray-400">
+                Derniers profils ajoutés
+              </p>
+            </div>
+
+            <Link
+              href="/candidates"
+              className="text-sm font-medium text-gray-500 transition hover:text-gray-950"
+            >
+              Voir tout →
+            </Link>
+          </div>
+
+          {recentCandidates.length === 0 ? (
+            <div className="p-8 text-center">
+              <p className="text-sm text-gray-500">
+                Aucun candidat pour le moment.
+              </p>
+
+              <Link
+                href="/imports"
+                className="mt-3 inline-block text-sm font-medium text-gray-950 underline"
+              >
+                Importer un premier CV
+              </Link>
+            </div>
+          ) : (
+            <div className="divide-y divide-gray-100">
+              {recentCandidates.map((candidate) => {
+                const fullName =
+                  [
+                    candidate.firstName,
+                    candidate.lastName,
+                  ]
+                    .filter(Boolean)
+                    .join(" ") ||
+                  "Candidat sans nom";
+
+                return (
+                  <Link
+                    key={candidate.id}
+                    href={`/candidates/${candidate.id}`}
+                    className="flex items-center justify-between gap-4 px-6 py-4 transition hover:bg-gray-50"
+                  >
+                    <div className="min-w-0">
+                      <p className="truncate text-sm font-semibold text-gray-900">
+                        {fullName}
+                      </p>
+
+                      <p className="mt-1 truncate text-xs text-gray-400">
+                        {candidate.currentJobTitle ??
+                          candidate.email ??
+                          "Profil candidat"}
+                      </p>
+                    </div>
+
+                    <span className="text-sm text-gray-300">
+                      →
+                    </span>
+                  </Link>
+                );
+              })}
+            </div>
+          )}
+        </div>
+
+        <div className="app-card">
+          <div className="flex items-center justify-between border-b border-gray-100 px-6 py-5">
+            <div>
+              <h2 className="text-base font-semibold text-gray-950">
+                Offres récentes
+              </h2>
+
+              <p className="mt-1 text-xs text-gray-400">
+                Dernières offres créées
+              </p>
+            </div>
+
+            <Link
+              href="/jobs"
+              className="text-sm font-medium text-gray-500 transition hover:text-gray-950"
+            >
+              Voir tout →
+            </Link>
+          </div>
+
+          {recentJobs.length === 0 ? (
+            <div className="p-8 text-center">
+              <p className="text-sm text-gray-500">
+                Aucune offre pour le moment.
+              </p>
+
+              <Link
+                href="/jobs/new"
+                className="mt-3 inline-block text-sm font-medium text-gray-950 underline"
+              >
+                Créer une première offre
+              </Link>
+            </div>
+          ) : (
+            <div className="divide-y divide-gray-100">
+              {recentJobs.map((job) => (
+                <Link
+                  key={job.id}
+                  href={`/jobs/${job.id}`}
+                  className="flex items-center justify-between gap-4 px-6 py-4 transition hover:bg-gray-50"
+                >
+                  <div className="min-w-0">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <p className="truncate text-sm font-semibold text-gray-900">
+                        {job.title}
+                      </p>
+
+                      <span
+                        className={[
+                          "badge",
+                          job.status === "ACTIVE"
+                            ? "badge-success"
+                            : job.status === "CLOSED"
+                              ? "badge-neutral"
+                              : "badge-warning",
+                        ].join(" ")}
+                      >
+                        {job.status}
+                      </span>
+                    </div>
+
+                    <p className="mt-1 truncate text-xs text-gray-400">
+                      {job.company ??
+                        "Entreprise non renseignée"}
+                    </p>
+                  </div>
+
+                  <span className="text-sm text-gray-300">
+                    →
+                  </span>
+                </Link>
+              ))}
+            </div>
+          )}
+        </div>
+      </section>
+
+      <section className="mt-8">
+        <div className="app-card p-6">
+          <div className="flex flex-wrap items-center justify-between gap-5">
+            <div>
+              <h2 className="text-base font-semibold text-gray-950">
+                Actions rapides
+              </h2>
+
+              <p className="mt-1 text-sm text-gray-500">
+                Accédez directement aux actions principales.
+              </p>
+            </div>
+
+            <div className="flex flex-wrap gap-2">
+              <Link
+                href="/imports"
+                className="btn-secondary"
+              >
+                Importer des CV
+              </Link>
+
+              <Link
+                href="/candidates"
+                className="btn-secondary"
+              >
+                Parcourir les candidats
+              </Link>
+
+              <Link
+                href="/jobs"
+                className="btn-secondary"
+              >
+                Voir les offres
+              </Link>
+
+              <Link
+                href="/jobs/new"
+                className="btn-primary"
+              >
+                Créer une offre
+              </Link>
+            </div>
+          </div>
+        </div>
+      </section>
     </main>
   );
 }

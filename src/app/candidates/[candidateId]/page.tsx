@@ -4,6 +4,8 @@ import { notFound } from "next/navigation";
 import DeleteCandidateButton from "@/components/DeleteCandidateButton";
 import { prisma } from "@/lib/prisma";
 
+export const dynamic = "force-dynamic";
+
 type CandidatePageProps = {
   params: Promise<{
     candidateId: string;
@@ -53,70 +55,283 @@ export default async function CandidatePage({
       .filter(Boolean)
       .join(" ") || "Candidat sans nom";
 
+  const initials = [
+    candidate.firstName?.[0],
+    candidate.lastName?.[0],
+  ]
+    .filter(Boolean)
+    .join("")
+    .toUpperCase();
+
   return (
-    <main className="min-h-screen bg-gray-50">
-      <div className="mx-auto max-w-5xl px-6 py-10">
-        <Link
-          href="/candidates"
-          className="mb-6 inline-block text-sm text-gray-500 hover:text-gray-900"
-        >
-          ← Retour aux candidats
-        </Link>
+    <main className="page-container">
+      {/* Back */}
+      <Link
+        href="/candidates"
+        className="mb-6 inline-flex items-center gap-2 text-sm font-medium text-gray-500 transition hover:text-gray-950"
+      >
+        ← Retour aux candidats
+      </Link>
 
-        <section className="rounded-xl border bg-white p-8">
-          <div className="border-b pb-6">
-            <div className="flex flex-wrap items-start justify-between gap-6">
-              <div>
-                <h1 className="text-3xl font-bold text-gray-900">
-                  {fullName}
-                </h1>
-
-                <p className="mt-2 text-lg text-gray-600">
-                  {candidate.currentJobTitle || "Poste non renseigné"}
-                </p>
+      {/* Candidate header */}
+      <section className="app-card overflow-hidden">
+        <div className="p-6 sm:p-8">
+          <div className="flex flex-wrap items-start justify-between gap-6">
+            <div className="flex min-w-0 gap-4">
+              <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-gray-950 text-base font-semibold text-white">
+                {initials || "?"}
               </div>
 
-              <DeleteCandidateButton
-                candidateId={candidate.id}
-                candidateName={fullName}
-              />
+              <div className="min-w-0">
+                <div className="flex flex-wrap items-center gap-3">
+                  <h1 className="text-2xl font-bold tracking-tight text-gray-950 sm:text-3xl">
+                    {fullName}
+                  </h1>
+
+                  {candidate.files.length > 0 && (
+                    <span className="badge badge-success">
+                      CV analysé
+                    </span>
+                  )}
+                </div>
+
+                <p className="mt-2 text-base text-gray-500">
+                  {candidate.currentJobTitle ||
+                    "Poste non renseigné"}
+                </p>
+
+                <div className="mt-4 flex flex-wrap gap-x-5 gap-y-2 text-sm text-gray-500">
+                  {candidate.email && (
+                    <a
+                      href={`mailto:${candidate.email}`}
+                      className="transition hover:text-gray-950"
+                    >
+                      {candidate.email}
+                    </a>
+                  )}
+
+                  {candidate.phone && (
+                    <span>{candidate.phone}</span>
+                  )}
+
+                  {candidate.location && (
+                    <span>{candidate.location}</span>
+                  )}
+
+                  {candidate.linkedinUrl?.startsWith(
+                    "https://"
+                  ) && (
+                    <a
+                      href={candidate.linkedinUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="font-medium text-gray-700 transition hover:text-gray-950"
+                    >
+                      LinkedIn ↗
+                    </a>
+                  )}
+                </div>
+              </div>
             </div>
 
-            <div className="mt-4 flex flex-wrap gap-4 text-sm text-gray-500">
-              {candidate.email && <span>{candidate.email}</span>}
+            <DeleteCandidateButton
+              candidateId={candidate.id}
+              candidateName={fullName}
+            />
+          </div>
+        </div>
 
-              {candidate.phone && <span>{candidate.phone}</span>}
+        {/* Profile stats */}
+        <div className="grid border-t border-gray-100 sm:grid-cols-4">
+          <div className="border-b border-gray-100 px-6 py-4 sm:border-b-0 sm:border-r">
+            <p className="text-xs font-medium text-gray-400">
+              Compétences
+            </p>
 
-              {candidate.location && (
-                <span>{candidate.location}</span>
-              )}
-
-              {candidate.linkedinUrl?.startsWith("https://") && (
-                <a
-                  href={candidate.linkedinUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="underline"
-                >
-                  LinkedIn
-                </a>
-              )}
-            </div>
+            <p className="mt-1 text-lg font-semibold text-gray-950">
+              {candidate.skills.length}
+            </p>
           </div>
 
-          <section className="border-b py-6">
-            <h2 className="text-lg font-semibold">Résumé</h2>
+          <div className="border-b border-gray-100 px-6 py-4 sm:border-b-0 sm:border-r">
+            <p className="text-xs font-medium text-gray-400">
+              Expériences
+            </p>
 
-            <p className="mt-3 leading-7 text-gray-700">
-              {candidate.summary || "Aucun résumé disponible."}
+            <p className="mt-1 text-lg font-semibold text-gray-950">
+              {candidate.experiences.length}
+            </p>
+          </div>
+
+          <div className="border-b border-gray-100 px-6 py-4 sm:border-b-0 sm:border-r">
+            <p className="text-xs font-medium text-gray-400">
+              Formations
+            </p>
+
+            <p className="mt-1 text-lg font-semibold text-gray-950">
+              {candidate.education.length}
+            </p>
+          </div>
+
+          <div className="px-6 py-4">
+            <p className="text-xs font-medium text-gray-400">
+              Langues
+            </p>
+
+            <p className="mt-1 text-lg font-semibold text-gray-950">
+              {candidate.languages.length}
+            </p>
+          </div>
+        </div>
+      </section>
+
+      {/* Content */}
+      <div className="mt-6 grid gap-6 xl:grid-cols-[minmax(0,2fr)_minmax(280px,1fr)]">
+        {/* Main column */}
+        <div className="space-y-6">
+          {/* Summary */}
+          <section className="app-card p-6">
+            <div className="flex items-center justify-between gap-4">
+              <h2 className="text-base font-semibold text-gray-950">
+                Résumé du profil
+              </h2>
+
+              <span className="badge badge-info">
+                Analyse IA
+              </span>
+            </div>
+
+            <p className="mt-4 whitespace-pre-wrap text-sm leading-7 text-gray-600">
+              {candidate.summary ||
+                "Aucun résumé disponible pour ce candidat."}
             </p>
           </section>
 
-          <section className="border-b py-6">
-            <h2 className="text-lg font-semibold">Compétences</h2>
+          {/* Experience */}
+          <section className="app-card">
+            <div className="border-b border-gray-100 px-6 py-5">
+              <h2 className="text-base font-semibold text-gray-950">
+                Expériences professionnelles
+              </h2>
+
+              <p className="mt-1 text-xs text-gray-400">
+                Parcours professionnel extrait du CV
+              </p>
+            </div>
+
+            {candidate.experiences.length === 0 ? (
+              <div className="p-6">
+                <p className="text-sm text-gray-500">
+                  Aucune expérience renseignée.
+                </p>
+              </div>
+            ) : (
+              <div className="divide-y divide-gray-100">
+                {candidate.experiences.map(
+                  (experience) => (
+                    <article
+                      key={experience.id}
+                      className="px-6 py-5"
+                    >
+                      <div className="flex flex-wrap items-start justify-between gap-4">
+                        <div>
+                          <h3 className="text-sm font-semibold text-gray-950">
+                            {experience.jobTitle ||
+                              "Poste non renseigné"}
+                          </h3>
+
+                          <p className="mt-1 text-sm text-gray-500">
+                            {experience.company ||
+                              "Entreprise non renseignée"}
+                          </p>
+                        </div>
+
+                        <span className="badge badge-neutral">
+                          {experience.startDate ||
+                            "Date inconnue"}
+                          {" → "}
+                          {experience.endDate ||
+                            "Aujourd'hui"}
+                        </span>
+                      </div>
+
+                      {experience.description && (
+                        <p className="mt-4 whitespace-pre-wrap text-sm leading-6 text-gray-600">
+                          {experience.description}
+                        </p>
+                      )}
+                    </article>
+                  )
+                )}
+              </div>
+            )}
+          </section>
+
+          {/* Education */}
+          <section className="app-card">
+            <div className="border-b border-gray-100 px-6 py-5">
+              <h2 className="text-base font-semibold text-gray-950">
+                Formation
+              </h2>
+
+              <p className="mt-1 text-xs text-gray-400">
+                Diplômes et établissements identifiés
+              </p>
+            </div>
+
+            {candidate.education.length === 0 ? (
+              <div className="p-6">
+                <p className="text-sm text-gray-500">
+                  Aucune formation renseignée.
+                </p>
+              </div>
+            ) : (
+              <div className="divide-y divide-gray-100">
+                {candidate.education.map(
+                  (education) => (
+                    <article
+                      key={education.id}
+                      className="flex flex-wrap items-start justify-between gap-4 px-6 py-5"
+                    >
+                      <div>
+                        <h3 className="text-sm font-semibold text-gray-950">
+                          {education.degree ||
+                            "Diplôme non renseigné"}
+                        </h3>
+
+                        <p className="mt-1 text-sm text-gray-500">
+                          {education.school ||
+                            "Établissement non renseigné"}
+                        </p>
+                      </div>
+
+                      {education.year && (
+                        <span className="badge badge-neutral">
+                          {education.year}
+                        </span>
+                      )}
+                    </article>
+                  )
+                )}
+              </div>
+            )}
+          </section>
+        </div>
+
+        {/* Sidebar column */}
+        <aside className="space-y-6">
+          {/* Skills */}
+          <section className="app-card p-6">
+            <h2 className="text-base font-semibold text-gray-950">
+              Compétences
+            </h2>
+
+            <p className="mt-1 text-xs text-gray-400">
+              Compétences détectées dans le CV
+            </p>
 
             {candidate.skills.length === 0 ? (
-              <p className="mt-3 text-gray-500">
+              <p className="mt-4 text-sm text-gray-500">
                 Aucune compétence renseignée.
               </p>
             ) : (
@@ -124,7 +339,7 @@ export default async function CandidatePage({
                 {candidate.skills.map((skill) => (
                   <span
                     key={skill.id}
-                    className="rounded-full bg-gray-100 px-3 py-1.5 text-sm text-gray-700"
+                    className="badge badge-neutral"
                   >
                     {skill.name}
                   </span>
@@ -133,138 +348,135 @@ export default async function CandidatePage({
             )}
           </section>
 
-          <section className="border-b py-6">
-            <h2 className="text-lg font-semibold">Expériences</h2>
-
-            {candidate.experiences.length === 0 ? (
-              <p className="mt-3 text-gray-500">
-                Aucune expérience renseignée.
-              </p>
-            ) : (
-              <div className="mt-4 space-y-6">
-                {candidate.experiences.map((experience) => (
-                  <div key={experience.id}>
-                    <div className="flex flex-wrap items-start justify-between gap-4">
-                      <div>
-                        <h3 className="font-semibold text-gray-900">
-                          {experience.jobTitle ||
-                            "Poste non renseigné"}
-                        </h3>
-
-                        <p className="text-gray-600">
-                          {experience.company ||
-                            "Entreprise non renseignée"}
-                        </p>
-                      </div>
-
-                      <p className="text-sm text-gray-500">
-                        {experience.startDate || "Date inconnue"}
-                        {" → "}
-                        {experience.endDate || "Aujourd'hui"}
-                      </p>
-                    </div>
-
-                    {experience.description && (
-                      <p className="mt-3 leading-6 text-gray-600">
-                        {experience.description}
-                      </p>
-                    )}
-                  </div>
-                ))}
-              </div>
-            )}
-          </section>
-
-          <section className="border-b py-6">
-            <h2 className="text-lg font-semibold">Formation</h2>
-
-            {candidate.education.length === 0 ? (
-              <p className="mt-3 text-gray-500">
-                Aucune formation renseignée.
-              </p>
-            ) : (
-              <div className="mt-4 space-y-5">
-                {candidate.education.map((education) => (
-                  <div key={education.id}>
-                    <h3 className="font-semibold">
-                      {education.degree || "Diplôme non renseigné"}
-                    </h3>
-
-                    <p className="text-gray-600">
-                      {education.school ||
-                        "Établissement non renseigné"}
-                    </p>
-
-                    {education.year && (
-                      <p className="text-sm text-gray-500">
-                        {education.year}
-                      </p>
-                    )}
-                  </div>
-                ))}
-              </div>
-            )}
-          </section>
-
-          <section className="border-b py-6">
-            <h2 className="text-lg font-semibold">Langues</h2>
+          {/* Languages */}
+          <section className="app-card">
+            <div className="border-b border-gray-100 px-6 py-5">
+              <h2 className="text-base font-semibold text-gray-950">
+                Langues
+              </h2>
+            </div>
 
             {candidate.languages.length === 0 ? (
-              <p className="mt-3 text-gray-500">
-                Aucune langue renseignée.
-              </p>
+              <div className="p-6">
+                <p className="text-sm text-gray-500">
+                  Aucune langue renseignée.
+                </p>
+              </div>
             ) : (
-              <div className="mt-4 space-y-2">
-                {candidate.languages.map((language) => (
-                  <div key={language.id} className="flex gap-2">
-                    <span className="font-medium">
-                      {language.name}
-                    </span>
-
-                    {language.level && (
-                      <span className="text-gray-500">
-                        — {language.level}
+              <div className="divide-y divide-gray-100">
+                {candidate.languages.map(
+                  (language) => (
+                    <div
+                      key={language.id}
+                      className="flex items-center justify-between gap-4 px-6 py-4"
+                    >
+                      <span className="text-sm font-medium text-gray-900">
+                        {language.name}
                       </span>
-                    )}
-                  </div>
-                ))}
+
+                      <span className="badge badge-neutral">
+                        {language.level ||
+                          "Non précisé"}
+                      </span>
+                    </div>
+                  )
+                )}
               </div>
             )}
           </section>
 
-          <section className="pt-6">
-            <h2 className="text-lg font-semibold">CV</h2>
+          {/* CV */}
+          <section className="app-card">
+            <div className="border-b border-gray-100 px-6 py-5">
+              <h2 className="text-base font-semibold text-gray-950">
+                Documents
+              </h2>
+
+              <p className="mt-1 text-xs text-gray-400">
+                CV associés au candidat
+              </p>
+            </div>
 
             {candidate.files.length === 0 ? (
-              <p className="mt-3 text-gray-500">
-                Aucun fichier associé.
-              </p>
+              <div className="p-6">
+                <p className="text-sm text-gray-500">
+                  Aucun fichier associé.
+                </p>
+              </div>
             ) : (
-              <div className="mt-4 space-y-3">
-                {candidate.files.map((file) => (
-                  <div
-                    key={file.id}
-                    className="flex items-center justify-between rounded-lg border p-4"
-                  >
-                    <div>
-                      <p className="font-medium">
-                        {file.originalFilename}
-                      </p>
+              <div className="divide-y divide-gray-100">
+                {candidate.files.map((file) => {
+                  const completed =
+                    file.processingJob?.status ===
+                    "COMPLETED";
 
-                      <p className="mt-1 text-sm text-gray-500">
-                        {(file.sizeBytes / 1024).toFixed(0)} Ko
-                      </p>
+                  return (
+                    <div
+                      key={file.id}
+                      className="px-6 py-4"
+                    >
+                      <div className="flex items-start gap-3">
+                        <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-red-50 text-xs font-bold text-red-600">
+                          PDF
+                        </div>
+
+                        <div className="min-w-0 flex-1">
+                          <p className="break-words text-sm font-medium text-gray-900">
+                            {file.originalFilename}
+                          </p>
+
+                          <div className="mt-1 flex flex-wrap items-center gap-2 text-xs text-gray-400">
+                            <span>
+                              {(
+                                file.sizeBytes / 1024
+                              ).toFixed(0)}{" "}
+                              Ko
+                            </span>
+
+                            <span>•</span>
+
+                            <span>
+                              {file.createdAt.toLocaleDateString(
+                                "fr-FR"
+                              )}
+                            </span>
+                          </div>
+
+                          <div className="mt-3">
+                            <span
+                              className={[
+                                "badge",
+                                completed
+                                  ? "badge-success"
+                                  : "badge-neutral",
+                              ].join(" ")}
+                            >
+                              {file.processingJob
+                                ?.status || "UNKNOWN"}
+                            </span>
+                          </div>
+                        </div>
+                      </div>
                     </div>
-
-                    <span className="rounded-full bg-green-50 px-3 py-1 text-xs font-medium text-green-700">
-                      {file.processingJob?.status || "UNKNOWN"}
-                    </span>
-                  </div>
-                ))}
+                  );
+                })}
               </div>
             )}
           </section>
-        </section>
+
+          {/* Metadata */}
+          <section className="rounded-xl border border-gray-200 bg-gray-50 p-5">
+            <p className="text-xs font-medium text-gray-400">
+              Profil créé
+            </p>
+
+            <p className="mt-1 text-sm text-gray-600">
+              {candidate.createdAt.toLocaleString(
+                "fr-FR"
+              )}
+            </p>
+          </section>
+        </aside>
       </div>
     </main>
   );
